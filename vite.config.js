@@ -60,6 +60,12 @@ export default defineConfig({
     build: {
         outDir: "dist",
         emptyOutDir: true,
+        minify: 'terser',
+        terserOptions: {
+          compress: {
+            drop_console: true,
+          },
+        },
         rollupOptions: {
             input: {
                 main: resolve(__dirname, "index.html"),
