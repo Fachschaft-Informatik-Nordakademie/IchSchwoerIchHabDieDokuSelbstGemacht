@@ -1,7 +1,16 @@
 // filepath: c:\Users\engel\WebstormProjects\ISIHDDSG\src\content\contentScript.ts
+import { getExtractionStrategy } from "./strategies/strategyFactory";
+import { Payload, Turn } from "./types";
+
 (function(){
     if ((window as any).__chatgpt_extractor_installed) return;
     (window as any).__chatgpt_extractor_installed = true;
+
+    const strategy = getExtractionStrategy();
+
+    if (!strategy) {
+        return;
+    }
 
     const btn = document.createElement('button');
     btn.innerText = 'Export Chat';
@@ -12,56 +21,9 @@
     });
     document.body.appendChild(btn);
 
-    interface Turn {
-        id: string | null;
-        role: string;
-        model: string;
-        text: string;
-        html: string;
-        date: string;
-    }
-
-    interface Payload {
-        meta: {
-            title: string;
-            url: string;
-            timestamp: string;
-        };
-        turns: Turn[];
-    }
-
-    const textOf = (el: Element | null): string => el ? (el as HTMLElement).innerText.trim() : '';
-    const htmlOf = (el: Element | null): string => el ? (el as HTMLElement).innerHTML.trim() : '';
-
-    function extract(): Turn[] | { error: string } {
-        const turns = Array.from(document.querySelectorAll(
-            'article[data-turn-id], [data-testid^="conversation-turn-"], article[data-testid^="conversation-turn-"]'
-        ));
-        if (!turns.length) return {error: 'No chat turns found'};
-
-        return turns.map((t: Element): Turn => {
-            const turnId = t.getAttribute('data-turn-id') || t.getAttribute('data-message-id') || null;
-            const author = (t.querySelector('[data-message-author-role]')||t).getAttribute('data-message-author-role') ||
-                (t.getAttribute('data-turn')?.includes('assistant') ? 'assistant' : 'user');
-            const md = t.querySelector('.markdown, .whitespace-pre-wrap, .text-message, .user-message-bubble-color');
-            const text = md ? textOf(md) : textOf(t);
-            const html = md ? htmlOf(md) : htmlOf(t);
-            const model = t.getAttribute('data-message-model-slug') ||
-                (t.querySelector('[data-message-model-slug]')?.getAttribute('data-message-model-slug')) ||
-                'unknown';
-            return {
-                id: turnId,
-                role: author || 'unknown',
-                model,
-                text,
-                html,
-                date: new Date().toISOString()
-            };
-        });
-    }
-
     btn.addEventListener('click', ()=>{
-        const extracted = extract();
+        const extracted = strategy.extract();
+        console.log('Extrahierte Chat-Elemente:', extracted);
         if (extracted && 'error' in extracted){
             alert('Keine Chat-Elemente gefunden.');
             return;
