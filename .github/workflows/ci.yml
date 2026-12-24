@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+# Nur der letzte Stand eines Branches/PRs zählt, ältere Läufe werden abgebrochen
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          # Noch kein Lockfile im Repo: Cache-Schlüssel aus package.json
+          cache-dependency-path: |
+            package.json
+            package-lock.json
+      # npm ci braucht ein Lockfile; solange keins committet ist, npm install
+      - name: Install
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - run: npm run build
+      - run: npm run lint
