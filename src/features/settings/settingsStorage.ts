@@ -45,7 +45,7 @@ export async function loadSettingsFromStorage(): Promise<AISettings> {
 
     chrome.storage.local.get(STORAGE_KEY, (result) => {
       if (result[STORAGE_KEY]) {
-        resolve(result[STORAGE_KEY]);
+        resolve(result[STORAGE_KEY] as AISettings);
       } else {
         resolve(DEFAULT_SETTINGS);
       }
