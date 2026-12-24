@@ -1,6 +1,6 @@
 import {Header} from "./navigation/Header.tsx";
 import {useCallback, useEffect, useState, lazy, Suspense} from "react";
-import {convertChatGPTExportToChats} from "@/features/chat-edit/import-export/chatConverter.ts";
+import {convertChatGPTExportToChats, type ChatGPTExportFormat} from "@/features/chat-edit/import-export/chatConverter.ts";
 import type {Chat} from "@/features/chat-edit/types.ts";
 import { SettingsProvider, SettingsPage } from "@/features/settings";
 
@@ -39,7 +39,7 @@ function App() {
         try {
             chrome.storage.local.get('chatExport', (result) => {
                 if (result.chatExport) {
-                    const convertedChats = convertChatGPTExportToChats(result.chatExport);
+                    const convertedChats = convertChatGPTExportToChats(result.chatExport as ChatGPTExportFormat | ChatGPTExportFormat[]);
 
                     setChats(prevChats => {
                         return [...convertedChats, ...prevChats];
